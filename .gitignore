@@ -1,0 +1,6 @@
+# Real credentials live here - never commit it
+config.json
+__pycache__/
+*.pyc
+.venv/
+ownership_cache.json

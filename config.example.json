@@ -1,0 +1,44 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 5050
+  },
+
+  "local": {
+    "house": "House A",
+    "owner": "Jomel Tapawan",
+    "db_url": "postgresql://USER:PASSWORD@HOST/neondb?sslmode=require",
+    "table": "IoTDataCECS327_virtual",
+    "metadata_table": "IoTDataCECS327_metadata",
+    "payload_column": "payload"
+  },
+
+  "peer": {
+    "house": "House B",
+    "owner": "PARTNER NAME",
+    "db_url": "postgresql://READONLY_USER:PASSWORD@PARTNER_HOST/neondb?sslmode=require",
+    "table": "IoTDataCECS327_virtual",
+    "metadata_table": "IoTDataCECS327_metadata",
+    "payload_column": "payload"
+  },
+
+  "units": {
+    "ammeter_unit": "A",
+    "mains_voltage": 120,
+    "water_flow_unit": "L/min",
+    "moisture_unit": "%"
+  },
+
+  "analysis": {
+    "flow_threshold_lpm": 0.1,
+    "idle_break_minutes": 20,
+    "cycle_minutes": 120,
+    "max_gap_minutes": 15,
+    "replica_stale_seconds": 900,
+    "unusual_ratio": 1.25,
+    "typical_daily_kwh": { "refrigerator": 1.5, "dishwasher": 1.0 }
+  },
+
+  "ownership_overrides": {},
+  "peer_device_uids": []
+}
