@@ -121,6 +121,18 @@ class QueryEngine:
 
     # ------------------------------------------------------------------ helpers
 
+    def units_for(self, dev):
+        """Global units from config, overridden by the owning house's own "units" block."""
+        merged = dict(self.units)
+        merged.update(self.config[dev.owner_role].get("units", {}))
+        return merged
+
+    def _amps(self, dev, value):
+        u = self.units_for(dev)
+        return reading_to_amps(value, u.get("ammeter_unit", "A"),
+                               float(u.get("acs712_zero_volts", 2.5)),
+                               float(u.get("acs712_volts_per_amp", 0.185)))
+
     def _registry(self):
         return DeviceRegistry(self.sources, self.config).build()
 
@@ -198,7 +210,11 @@ class QueryEngine:
         lines.append("Data retrieved (largest window):")
         lines.extend(notes)
         lines.append(f"Duplicate readings removed while merging: {index.duplicates_dropped}")
-        lines.append("Note: moisture/humidity are percentages, so no imperial conversion applies.")
+        if m_unit.strip().lower() in ("v", "volts"):
+            lines.append("Note: the moisture meter reports its raw analog output in volts (higher/lower voltage = "
+                         "wetter/drier depending on the probe); humidity is %RH. Neither has an imperial unit.")
+        else:
+            lines.append("Note: moisture/humidity are percentages, so no imperial conversion applies.")
         if not complete:
             lines.append("WARNING: a database was unreachable, so this answer is INCOMPLETE.")
         return "\n".join(lines)
@@ -240,7 +256,6 @@ class QueryEngine:
         washers = registry.by_type("dishwasher", "water_flow")
         longest = max(w for _, w in WINDOWS)
         index, notes, complete = self.load(registry, washers, ["water_flow"], now - longest, now)
-        unit = self.units.get("water_flow_unit", "L/min")
 
         lines = self._header("QUERY 2 - Average water consumption per cycle across our smart dishwashers",
                              registry, now)
@@ -253,6 +268,7 @@ class QueryEngine:
                 liters = []
                 for d in devs:
                     t, v, _ = index.get(d.uid, "water_flow").range(now - seconds, now)
+                    unit = self.units_for(d).get("water_flow_unit", "L/min")
                     liters.extend(self._cycles(t, [flow_to_liters_per_minute(x, unit) for x in v], now))
                 if liters:
                     avg_gal = liters_to_gallons(statistics.mean(liters))
@@ -293,7 +309,6 @@ class QueryEngine:
         index, notes, complete = self.load(registry, metered, ["current"], ws, now)
 
         volts = float(self.units.get("mains_voltage", 120))
-        amp_unit = self.units.get("ammeter_unit", "A")
         max_gap = float(self.analysis.get("max_gap_minutes", 15)) * 60
         typical = self.analysis.get("typical_daily_kwh", {"refrigerator": 1.5, "dishwasher": 1.0})
 
@@ -301,7 +316,7 @@ class QueryEngine:
         for d in metered:
             t, v, _ = index.get(d.uid, "current").range(ws, now)
             durations = self._sample_durations(t, now, max_gap)
-            kwh = sum(volts * reading_to_amps(a, amp_unit) * dt / 3600 / 1000 for a, dt in zip(v, durations))
+            kwh = sum(volts * self._amps(d, a) * dt / 3600 / 1000 for a, dt in zip(v, durations))
             hours = sum(durations) / 3600
             per_device.append((d, kwh, hours, len(t)))
             h = per_house.setdefault(d.house, {"kwh": 0.0, "expected": 0.0, "devices": 0})
