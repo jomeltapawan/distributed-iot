@@ -5,7 +5,7 @@ Two smart houses, two DataNiz accounts, two NeonDB databases, one TCP client/ser
 | Role | Student | House | Runs |
 |---|---|---|---|
 | Server | Jomel Tapawan | House A | `server.py` (+ `inspect_db.py`) |
-| Client | PARTNER NAME | House B | `client.py` |
+| Client | Sanchit Kaushik | House B | `client.py` |
 
 ## 1. Architecture
 
