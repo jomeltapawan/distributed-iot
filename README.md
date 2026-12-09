@@ -18,7 +18,7 @@ Two smart houses, two DataNiz accounts, two NeonDB databases, one TCP client/ser
  • all House A history                              • all House B history
  • House B data only AFTER sharing began            • House A data only AFTER sharing began
         ▲                                                  ▲
-        │ SQL (local)                                      │ SQL (remote, only for missing history)
+        │ SQL                                              │ SQL
         └──────────────────── server.py ───────────────────┘
                                  ▲  TCP (length-prefixed JSON)
                                  │
